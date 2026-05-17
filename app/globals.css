@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --white:#ffffff;--off:#f5f7fb;--surface:#edf0f7;--border:#dde3ef;--border-strong:#b8c4d8;
+  --t1:#07111f;--t2:#3d4f66;--t3:#7a8fa8;
+  --accent:#1648c8;--accent-l:#e8effe;--accent-m:#2f66f0;
+  --iris:#6d28d9;--iris-l:#ede9fe;
+  --bruce:#0369a1;--bruce-l:#e0f2fe;
+  --cleo:#047857;--cleo-l:#d1fae5;
+  --danger:#b91c1c;--danger-l:#fee2e2;
+  --warn:#b45309;--warn-l:#fef3c7;
+  --success:#047857;--success-l:#d1fae5;
+  --r:8px;--rl:14px;--rxl:20px;
+  --sh:0 1px 4px rgba(7,17,31,.06),0 1px 2px rgba(7,17,31,.04);
+  --shm:0 4px 14px rgba(7,17,31,.08),0 2px 6px rgba(7,17,31,.04);
+  --font:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',monospace;
+}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--off);color:var(--t1);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.6}
+button{font-family:var(--font);cursor:pointer}
+input,textarea,select{font-family:var(--font)}
+a{text-decoration:none;color:inherit}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--rl);box-shadow:var(--sh)}
+.label{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--t3);text-transform:uppercase}
+.metric{font-size:26px;font-weight:600;color:var(--t1);letter-spacing:-.01em}
+.metric-sm{font-size:18px;font-weight:600;color:var(--t1)}
+.text-success{color:var(--success)}.text-danger{color:var(--danger)}.text-warn{color:var(--warn)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;letter-spacing:.03em}
+.badge-iris{background:var(--iris-l);color:var(--iris)}
+.badge-bruce{background:var(--bruce-l);color:var(--bruce)}
+.badge-cleo{background:var(--cleo-l);color:var(--cleo)}
+.badge-success{background:var(--success-l);color:var(--success)}
+.badge-danger{background:var(--danger-l);color:var(--danger)}
+.badge-warn{background:var(--warn-l);color:var(--warn)}
+.divider{border:none;border-top:1px solid var(--border)}
+.page{max-width:1280px;margin:0 auto;padding:2rem}
+.page-title{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.page-sub{font-size:13px;color:var(--t3);margin-top:3px}
+.section-title{font-size:13px;font-weight:600;color:var(--t2)}
+.btn-primary{background:var(--accent);color:white;border:none;border-radius:var(--r);padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.88}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:8px 14px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;transition:all .15s}
+.btn-ghost:hover{border-color:var(--border-strong);color:var(--t1)}
+.input{border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;font-size:13px;background:var(--off);color:var(--t1);width:100%;transition:border-color .15s}
+.input:focus{border-color:var(--border-strong);outline:none;background:white}
+.mono{font-family:var(--mono)}
