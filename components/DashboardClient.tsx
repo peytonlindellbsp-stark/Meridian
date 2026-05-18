@@ -30,7 +30,7 @@ export default function DashboardClient({ data, writeOffAlerts }: { data: AppDat
       <div style={{ display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:'1.5rem' }}>
         <div>
           <h1 className="page-title">Financial Command Center</h1>
-          <p className="page-sub">Wayne Enterprises · TITAN Finance Office v3</p>
+          <p className="page-sub">Lindell Enterprises · TITAN Finance Office</p>
         </div>
         <div style={{ display:'flex',gap:8 }}>
           <button className="btn-ghost" onClick={() => setShowPayouts(true)}>Log Payout</button>
