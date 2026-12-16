@@ -69,7 +69,7 @@ export default function CreditClient({ data }: { data: AppData }) {
       <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'1.5rem' }}>
         <div>
           <h1 className="page-title">Credit</h1>
-          <p className="page-sub">CLEO is building your credit strategy and tracking your trajectory</p>
+          <p className="page-sub">Track your score, utilization and cards in one place</p>
         </div>
         <div style={{ display:'flex', gap:8 }}>
           <button className="btn-ghost" onClick={() => setShowAddCard(v => !v)}>+ Add Card</button>
