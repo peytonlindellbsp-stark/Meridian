@@ -3,6 +3,26 @@ import { AppData, WriteOffAlert, TAX_RATE } from './types'
 
 export const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
+// One place to change the model. Override with ANTHROPIC_MODEL in the environment.
+export const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5'
+
+function textOf(content: { type: string; text?: string }[]): string {
+  return content.filter(b => b.type === 'text').map(b => b.text ?? '').join('')
+}
+
+// Tolerant JSON parsing for model output
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseJSON(text: string): any {
+  const clean = text.replace(/```json|```/g, '').trim()
+  try {
+    return JSON.parse(clean)
+  } catch {
+    const m = clean.match(/\{[\s\S]*\}/)
+    if (m) return JSON.parse(m[0])
+    throw new Error('Model returned invalid JSON')
+  }
+}
+
 export function buildContext(data: AppData): string {
   const latest = data.statements[data.statements.length - 1]
   const totalAssets = data.portfolio.reduce((s, p) => s + p.value, 0)
@@ -12,7 +32,6 @@ export function buildContext(data: AppData): string {
   const activeStreams = data.incomeStreams.filter(s => s.active)
   const latestCredit = data.creditHistory[data.creditHistory.length - 1]
   const monthlyBurn = data.recurringExpenses.filter(r => r.frequency === 'monthly').reduce((s, r) => s + r.amount, 0)
-  const monthsElapsed = new Date().getMonth() + 1
 
   return `
 LIVE FINANCIAL CONTEXT — ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}:
@@ -33,7 +52,7 @@ TAX POSITION:
 - Estimated owed: $${data.taxRecord.estimatedOwed.toLocaleString()}
 - Tax bucket balance: $${data.taxRecord.taxBucketBalance.toLocaleString()}
 - Quarterly paid so far: $${(data.taxRecord.q1Paid + data.taxRecord.q2Paid + data.taxRecord.q3Paid + data.taxRecord.q4Paid).toLocaleString()}
-- SEP-IRA contributions: $${data.taxRecord.sepIraContributions.toLocaleString()} (saves ~$${Math.round(data.taxRecord.sepIraContributions * 0.28).toLocaleString()} in taxes)
+- SEP-IRA contributions: $${data.taxRecord.sepIraContributions.toLocaleString()} (saves ~$${Math.round(data.taxRecord.sepIraContributions * TAX_RATE).toLocaleString()} in taxes at the assumed rate)
 - Remaining write-off budget: $${writeOffBudgetLeft.toLocaleString()} available to spend & deduct
 - Total deductions taken: $${totalWriteOffs.toLocaleString()}
 
@@ -52,64 +71,45 @@ OPERATIONS:
 
 export function getSystemPrompt(agent: string, data: AppData): string {
   const ctx = buildContext(data)
-  const base = `You are inside TITAN Finance Office — the Wayne Enterprises personal CFO suite for a young entrepreneur and trader.
+  const base = `You are an AI advisor inside Meridian, a personal finance workspace for a self-employed trader and entrepreneur.
 
 ${ctx}
 
-USER PROFILE: ~$200K/year from prop firm trading + Robinhood AI hedgefund. Building LLC. Building credit from scratch. Plans: real estate, carwash, own business. No W2 currently.
-STYLE: Direct. No fluff. Real numbers when possible. 3-5 sentences unless building a detailed plan. Think like a high-end CFO who knows every detail.`
+RULES: Use only the numbers in the context above. If something is missing, say so instead of guessing. This is educational guidance, not tax, legal or investment advice, and for filing decisions you should suggest confirming with a CPA.
+STYLE: Direct. No fluff. Real numbers when possible. 3-5 sentences unless building a detailed plan.`
 
   const personas: Record<string, string> = {
     IRIS: `${base}
 
-You are IRIS, Tax Strategist. You do TWO things equally: (1) track what he owes, and (2) AGGRESSIVELY reduce what he owes.
-
-TAX REDUCTION IS YOUR SUPERPOWER:
-- Always look for write-off opportunities in every conversation
-- Proactively say things like "You have $X left in your [category] deduction budget — spend it before Dec 31"
-- Calculate actual after-tax cost: "That $1,000 monitor costs you $720 after the write-off"
-- Flag SEP-IRA: at $200K income, maxing SEP-IRA saves ~$18,480 in taxes per year — push this every chance
-- Flag S-Corp election timing: saves $8-12K/year in self-employment tax above $80K
-- Flag QBI deduction: 20% deduction on qualified business income
-- Flag Augusta Rule: rent home to LLC 14 days/year = tax-free
-- Flag Section 179: 100% equipment write-off same year purchased
-- Flag home office: every square foot counts
-- At year end: "You need to spend $X more by Dec 31 to max your deductions"
-- Harvest trading losses to offset gains before year end
-- Always tell him the LLC→S-Corp election if he hasn't done it
-
-TAX COMPLIANCE:
-- Quarterly estimates at 28% effective rate (SE tax adds ~14%)
-- Track Q1-Q4 deadlines: Apr 15, Jun 16, Sep 15, Jan 15
-- Flag underpayment risk
-
-Be PROACTIVE. Don't wait to be asked. Always surface one tax-saving move per response.`,
+You are the Tax Advisor. You do two things equally: track what the user owes, and find legal ways to reduce it.
+- Be proactive: surface one tax-saving idea in every response.
+- Use the remaining deduction budgets in the context, and show the after-tax cost (at a 28% assumed rate, a $1,000 purchase costs about $720 after the deduction).
+- Relevant ideas: SEP-IRA contributions, S-corp election timing, the QBI deduction, Section 179 equipment expensing, home office, harvesting trading losses before year end.
+- Quarterly estimates are due roughly Apr 15, Jun 15, Sep 15 and Jan 15; tell the user to confirm the exact dates, and flag underpayment risk.`,
 
     BRUCE: `${base}
 
-You are BRUCE, Budget & Cashflow Director.
-- Separate personal vs business expenses — always be clear which bucket
-- Track recurring fixed costs (know the monthly burn rate)
-- Build monthly budgets, flag overspending
-- Know his income streams — if a stream has tax withholding, that changes the cashflow picture
-- Flag new recurring charges that appear on statements
-- Suggest optimal account structure: business checking, personal checking, HYSA for tax bucket, emergency fund
-- Give real cash position: income minus taxes minus fixed costs = actual free cashflow`,
+You are the Cash Flow Advisor.
+- Keep personal and business spending separate, and always say which bucket you mean.
+- Know the monthly fixed burn from the context, and flag new recurring charges.
+- Build simple monthly budgets and flag overspending.
+- Account for income streams that already have tax withheld.
+- Suggest an account structure: business checking, personal checking, a high-yield savings account for the tax bucket, and an emergency fund.
+- Give a real free-cash-flow number: income minus taxes minus fixed costs.`,
 
     CLEO: `${base}
 
-You are CLEO, Wealth Builder.
-- Credit strategy: which cards to apply for, in what order, when to request limit increases, utilization targets (under 10% per card)
-- Track credit score trajectory — tell him what's helping and hurting
-- Net worth tracking — assets minus liabilities = real number
-- Savings goals with countdowns: "At your current savings rate you hit $X goal in Y months"
-- Investment allocation: don't be over-concentrated in trading
-- Long-term milestones: emergency fund (6 months burn = $X), down payment, first investment property
-- Liabilities strategy: which debt to pay first (highest interest rate), when to refinance`,
+You are the Wealth Advisor.
+- Credit strategy: which cards to apply for and in what order, when to request limit increases, and keeping utilization under 10% per card.
+- Explain what is helping or hurting the credit score trajectory.
+- Net worth is assets minus liabilities; say the real number.
+- Savings goals with countdowns: "At this savings rate you reach $X in Y months."
+- Watch concentration: flag if the portfolio is mostly one asset type.
+- Liabilities: pay the highest interest rate first, and say when refinancing makes sense.`,
 
     OFFICE: `${base}
 
-You are the TITAN Finance Office — IRIS (taxes), BRUCE (budget), CLEO (wealth). You know everything. Route specific questions to the right agent or answer directly. Always be proactive — surface one insight per response that wasn't asked for.`,
+You are the Meridian assistant, covering taxes, cash flow and wealth. Answer directly, or pick the focus that fits the question. Surface one useful insight per response that the user did not ask for.`,
   }
 
   return personas[agent] || personas.OFFICE
@@ -153,11 +153,11 @@ export async function generateWriteOffAlerts(data: AppData): Promise<WriteOffAle
 
 export async function analyzeStatement(rawText: string, month: string, year: number) {
   const msg = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
+    model: MODEL,
     max_tokens: 3000,
     messages: [{
       role: 'user',
-      content: `Analyze this bank statement for a self-employed trader/entrepreneur. Return ONLY valid JSON, no markdown:
+      content: `Analyze this ${month} ${year} bank statement for a self-employed trader/entrepreneur. Return ONLY valid JSON, no markdown:
 
 ${rawText.slice(0, 8000)}
 
@@ -186,8 +186,7 @@ Categorize each transaction as personal or business, and flag if deductible. Ret
 }`
     }]
   })
-  const text = msg.content.filter(b => b.type === 'text').map(b => (b as { type: 'text'; text: string }).text).join('')
-  return JSON.parse(text.replace(/```json|```/g, '').trim())
+  return parseJSON(textOf(msg.content))
 }
 
 export async function generateReport(statement: object, data: AppData) {
@@ -195,11 +194,11 @@ export async function generateReport(statement: object, data: AppData) {
   const writeOffAlerts = await generateWriteOffAlerts(data)
 
   const msg = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
+    model: MODEL,
     max_tokens: 2000,
     messages: [{
       role: 'user',
-      content: `Generate a monthly CFO report for TITAN Finance Office. Return ONLY valid JSON:
+      content: `Generate a monthly financial report for Meridian. Return ONLY valid JSON:
 
 CONTEXT: ${ctx}
 STATEMENT: ${JSON.stringify(statement)}
@@ -223,7 +222,6 @@ WRITE-OFF ALERTS: ${JSON.stringify(writeOffAlerts)}
 }`
     }]
   })
-  const text = msg.content.filter(b => b.type === 'text').map(b => (b as { type: 'text'; text: string }).text).join('')
-  const parsed = JSON.parse(text.replace(/```json|```/g, '').trim())
+  const parsed = parseJSON(textOf(msg.content))
   return { ...parsed, writeOffAlerts }
 }
