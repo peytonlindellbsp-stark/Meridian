@@ -16,9 +16,7 @@ export default function Nav() {
   return (
     <nav style={{ position:'fixed',top:0,left:0,right:0,height:60,background:'white',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',padding:'0 1.5rem',gap:'1.5rem',zIndex:200,boxShadow:'var(--sh)' }}>
       <div style={{ display:'flex',alignItems:'center',gap:10,flexShrink:0 }}>
-        <span style={{ fontSize:16,fontWeight:700,letterSpacing:'.12em' }}>TITAN</span>
-        <span style={{ width:1,height:20,background:'var(--border)' }}/>
-        <span style={{ fontSize:11,fontWeight:600,color:'var(--accent)',letterSpacing:'.06em' }}>FINANCE OFFICE</span>
+        <span style={{ fontSize:17,fontWeight:700,letterSpacing:'.04em' }}>Meridian</span>
       </div>
       <div style={{ display:'flex',gap:2,flex:1,overflowX:'auto' }}>
         {LINKS.map(l => (
@@ -29,8 +27,8 @@ export default function Nav() {
           }}>{l.label}</Link>
         ))}
       </div>
-      <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:12,fontWeight:600,color:'var(--cleo)',flexShrink:0 }}>
-        <span style={{ width:6,height:6,borderRadius:'50%',background:'var(--cleo)' }}/>Live
+      <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:12,fontWeight:600,color:'var(--t3)',flexShrink:0 }}>
+        <span style={{ width:6,height:6,borderRadius:'50%',background:'var(--accent)' }}/>Demo data
       </div>
     </nav>
   )
