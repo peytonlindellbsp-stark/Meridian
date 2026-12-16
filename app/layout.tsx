@@ -3,8 +3,8 @@ import './globals.css'
 import Nav from '@/components/Nav'
 
 export const metadata: Metadata = {
-  title: 'TITAN Finance Office',
-  description: 'Wayne Enterprises Financial Command Center',
+  title: 'Meridian',
+  description: 'AI-assisted personal finance workspace for self-employed traders and freelancers',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
